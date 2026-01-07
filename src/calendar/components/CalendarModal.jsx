@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Modal from "react-modal";
 import "../../styles/modal.css";
 
@@ -9,23 +9,27 @@ import DatePicker, { registerLocale, setDefaultLocale } from "react-datepicker";
 import { es } from "date-fns/locale/es";
 registerLocale("es", es);
 import "react-datepicker/dist/react-datepicker.css";
-import { useMemo } from "react";
 
 import { customStyles } from "../../constants/styles";
-import { useUiStore } from "@/hooks";
+import { useCalendarStore, useUiStore } from "@/hooks";
 Modal.setAppElement("#root");
 
 export const CalendarModal = () => {
   const { isDateModalOpen, closeDateModal } = useUiStore();
+  const { activeEvent, startSavingEvent } = useCalendarStore();
 
   const [formSubmitted, setFormSubmitted] = useState(false);
 
   const [formValues, setFormValues] = useState({
     title: "",
-    notes: "Santamaria",
+    notes: "",
     start: new Date(),
     end: addHours(new Date(), 2),
   });
+
+  useEffect(() => {
+    activeEvent !== null && setFormValues({ ...activeEvent });
+  }, [activeEvent]);
 
   const titleClass = useMemo(() => {
     if (!formSubmitted) return "";
@@ -52,7 +56,7 @@ export const CalendarModal = () => {
     closeDateModal();
   };
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     setFormSubmitted(true);
 
@@ -74,8 +78,9 @@ export const CalendarModal = () => {
     console.log(formValues);
 
     //TODO:
-    // cerrar modal
-    // remover errores en pantalla
+    await startSavingEvent(formValues);
+    closeDateModal();
+    setFormSubmitted(false);
   };
 
   return (
@@ -125,7 +130,7 @@ export const CalendarModal = () => {
             placeholder="Título del evento"
             name="title"
             autoComplete="off"
-            input={formValues.title}
+            value={formValues.title}
             onChange={onInputChange}
           />
           <small id="emailHelp" className="form-text text-muted">
